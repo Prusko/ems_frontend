@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { createEmployee, getEmployee, updateEmployee } from '../services/EmployeeService'
+import { checkEmailExist, createEmployee, getEmployee, updateEmployee } from '../services/EmployeeService'
 import { useNavigate, useParams } from 'react-router-dom'
 
 const EmployeeComponent = () => {
@@ -32,12 +32,11 @@ const EmployeeComponent = () => {
         email: ''
     })
 
-    function saveOrUpdateEmployee(e) {
+    async function saveOrUpdateEmployee(e) {
         e.preventDefault();
 
         if (validateForm()) {
             const employee = {firstName, lastName, email}
-
             if(id){
                 updateEmployee(id, employee).then((response) => {
                     console.log(response.data);
@@ -46,12 +45,15 @@ const EmployeeComponent = () => {
                     console.error(error);
                 })
             } else {
-                createEmployee(employee).then((response) => {
+                const emailExist = await validateEmployee(employee.email);
+                if(!emailExist){
+                    createEmployee(employee).then((response) => {
                     console.log(response.data);
                     navigator('/employees')
                 }).catch(error => {
                     console.error(error);
                 })
+                }
             }
         }
     }
@@ -87,13 +89,18 @@ const EmployeeComponent = () => {
         return valid;
     }
 
-    function validateEmployee(employeeId){
-        const employee = getEmployee(employeeId);
-        if (employee){
-            return false;
+    async function validateEmployee(email){
+        const response = await checkEmailExist(email);
+        
+        const errorsCopy = {... errors}
+        if(response.data){
+            errorsCopy.email = 'Email already exist';
         } else {
-            return true;
+            errorsCopy.email = '';
         }
+        setErrors(errorsCopy);
+
+        return response.data;
     }
 
     function pageTitle(){
